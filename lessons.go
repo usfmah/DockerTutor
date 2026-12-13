@@ -1,12 +1,16 @@
 package main
 
-var lessons = []string{
-    "Docker Basics",
-    "Working with Images",
-    "Running Containers",
-    "Container Management",
-    "Docker Volumes",
-    "Docker Networking",
-    "Writing Dockerfiles",
-    "Docker Compose",
+type Lesson struct {
+    ID    string
+    Title string
+    File  string
+}
+
+
+var lessons = []Lesson{
+    {
+        ID:    "docker-basics",
+        Title: "Docker Basics",
+        File:  "content/fundamentals/01-docker-basics.md",
+    },
 }
