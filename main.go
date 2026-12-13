@@ -12,6 +12,7 @@ import (
 const totalLessons = 8
 
 type model struct {
+	selectedModule int
 	selectedLesson int
 	currentScreen  string
 	width          int
@@ -49,23 +50,59 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 
 		case "down":
-			if m.selectedLesson < totalLessons-1 {
-				m.selectedLesson++
+			switch m.currentScreen {
+			case "modules":
+				if m.selectedModule < len(modules)-1 {
+					m.selectedModule++
+				}
+
+			case "lessons":
+				currentModule := modules[m.selectedModule]
+
+				if m.selectedLesson < len(currentModule.Lessons)-1 {
+					m.selectedLesson++
+				}
 			}
+
 			return m, nil
 
 		case "up":
-			if m.selectedLesson > 0 {
-				m.selectedLesson--
+			switch m.currentScreen {
+			case "modules":
+				if m.selectedModule > 0 {
+					m.selectedModule--
+				}
+
+			case "lessons":
+				if m.selectedLesson > 0 {
+					m.selectedLesson--
+				}
 			}
+
 			return m, nil
 
 		case "enter":
-			m.currentScreen = "lesson"
+			switch m.currentScreen {
+			case "modules":
+				m.currentScreen = "lessons"
+				m.selectedLesson = 0
+
+			case "lessons":
+				m.currentScreen = "lesson"
+			}
+
 			return m, nil
 
 		case "esc":
-			m.currentScreen = "lessons"
+			switch m.currentScreen {
+			case "lesson":
+				m.currentScreen = "lessons"
+
+			case "lessons":
+				m.currentScreen = "modules"
+				m.selectedLesson = 0
+			}
+
 			return m, nil
 		}
 
@@ -83,18 +120,49 @@ func (m model) View() tea.View {
 		subtitleStyle.Render("Learn Docker. One command at a time.") + "\n\n" +
 		helpStyle.Render("Press q to quit.")
 
-	var lessonsList string
+	var modulesList string
 
-	for i := 0; i < len(lessons); i++ {
-		if i == m.selectedLesson {
-			lesson := fmt.Sprintf("> %02d  %s", i+1, lessons[i].Title)
-			lessonsList += selectedStyle.Render(lesson) + "\n"
+	for i := 0; i < len(modules); i++ {
+		if i == m.selectedModule {
+			module := fmt.Sprintf("> %02d  %s", i+1, modules[i].Title)
+			modulesList += selectedStyle.Render(module) + "\n"
 		} else {
-			lessonsList += fmt.Sprintf("  %02d  %s\n", i+1, lessons[i].Title)
+			module := fmt.Sprintf("  %02d  %s", i+1, modules[i].Title)
+			modulesList += module + "\n"
 		}
 	}
 
-	selectedLesson := lessons[m.selectedLesson]
+	if len(modules) == 0 {
+		return tea.NewView("No modules available.")
+	}
+
+	if m.selectedModule < 0 || m.selectedModule >= len(modules) {
+		return tea.NewView("Invalid module selection.")
+	}
+
+	currentModule := modules[m.selectedModule]
+
+	if len(currentModule.Lessons) == 0 {
+		return tea.NewView("No lessons available in this module.")
+	}
+
+	if m.selectedLesson < 0 || m.selectedLesson >= len(currentModule.Lessons) {
+		return tea.NewView("Invalid lesson selection.")
+	}
+
+	var lessonsList string
+
+	for i := 0; i < len(currentModule.Lessons); i++ {
+		if i == m.selectedLesson {
+			lesson := fmt.Sprintf("> %02d  %s", i+1, currentModule.Lessons[i].Title)
+			lessonsList += selectedStyle.Render(lesson) + "\n"
+		} else {
+			lesson := fmt.Sprintf("  %02d  %s", i+1, currentModule.Lessons[i].Title)
+			lessonsList += lesson + "\n"
+		}
+	}
+
+	selectedLesson := currentModule.Lessons[m.selectedLesson]
 
 	lessonContent, err := LoadLesson(selectedLesson.File)
 	if err != nil {
@@ -102,8 +170,17 @@ func (m model) View() tea.View {
 	}
 
 	switch m.currentScreen {
+	case "modules":
+		return tea.NewView(content + "\n\n" + modulesList)
+
 	case "lessons":
-		return tea.NewView(content + "\n\n" + lessonsList)
+		moduleTitle := titleStyle.Render(currentModule.Title)
+
+		return tea.NewView(
+			content + "\n\n" +
+				moduleTitle + "\n\n" +
+				lessonsList,
+		)
 
 	case "lesson":
 		// To not start from the beginning
@@ -129,12 +206,12 @@ func (m model) View() tea.View {
 		return tea.NewView(renderedContent)
 	}
 
-	return tea.NewView(content + "\n\n" + lessonsList)
+	return tea.NewView(content + "\n\n" + modulesList)
 }
 
 func main() {
 	p := tea.NewProgram(model{
-		currentScreen: "lessons",
+		currentScreen: "modules",
 	})
 
 	if _, err := p.Run(); err != nil {
