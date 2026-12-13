@@ -9,10 +9,12 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
+
 const totalLessons = 8
 
 type model struct{
 	selectedLesson int
+	currentScreen string
 }
 
 var (
@@ -25,6 +27,10 @@ var (
 
 	helpStyle = lipgloss.NewStyle().
 		Foreground(lipgloss.Color("#71717A"))
+
+	selectedStyle = lipgloss.NewStyle().
+    Bold(true).
+    Foreground(lipgloss.Color("#B38BFA"))
 )
 
 func (m model) Init() tea.Cmd {
@@ -53,24 +59,55 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
                 m.selectedLesson--
             }
             return m, nil
+		case "enter":
+   		 m.currentScreen = "lesson"
+    		return m, nil
+		case "esc":
+   		m.currentScreen = "lessons"
+    	return m, nil
         }
     }
 
     return m, nil
 }
 
+
 func (m model) View() tea.View {
-	content := titleStyle.Render("DockerTutor") + "\n\n" +
-		subtitleStyle.Render("Learn Docker. One command at a time.") + "\n\n" +
-		helpStyle.Render("Press q to quit.")
+    content := titleStyle.Render("DockerTutor") + "\n\n" +
+        subtitleStyle.Render("Learn Docker. One command at a time.") + "\n\n" +
+        helpStyle.Render("Press q to quit.")
 
-		lessonInfo := fmt.Sprintf("Selected lesson: %d", m.selectedLesson)
+			
+	var lessonsList string
 
-	return tea.NewView(content + "\n\n" + lessonInfo)
+		for i := 0; i < len(lessons); i++ {
+    	if i == m.selectedLesson {
+			lesson := fmt.Sprintf("> %02d  %s", i+1, lessons[i])
+			lessonsList += selectedStyle.Render(lesson) + "\n"
+    	} else {
+			lessonsList += fmt.Sprintf("  %02d  %s\n", i+1, lessons[i])
+    	}
 }
 
+	switch m.currentScreen {
+case "lessons":
+    return tea.NewView(content + "\n\n" + lessonsList)
+
+case "lesson":
+    return tea.NewView("Lesson content will appear here.")
+}
+
+
+
+
+ 	return tea.NewView(content + "\n\n" + lessonsList)
+}
+
+
 func main() {
-	p := tea.NewProgram(model{})
+	p := tea.NewProgram(model{
+    currentScreen: "lessons",
+	})
 
 	if _, err := p.Run(); err != nil {
 		fmt.Println("Error:", err)
