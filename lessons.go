@@ -6,11 +6,22 @@ type Lesson struct {
     File  string
 }
 
+type Module struct {
+    ID      string
+    Title   string
+    Lessons []Lesson
+}
 
-var lessons = []Lesson{
+var modules = []Module{
     {
-        ID:    "docker-basics",
-        Title: "Docker Basics",
-        File:  "content/fundamentals/01-docker-basics.md",
+        ID:    "fundamentals",
+        Title: "Docker Fundamentals",
+        Lessons: []Lesson{
+            {
+                ID:    "docker-basics",
+                Title: "Docker Basics",
+                File:  "content/fundamentals/01-docker-basics.md",
+            },
+        },
     },
 }
