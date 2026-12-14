@@ -6,6 +6,14 @@ DockerTutor is a terminal-based interactive learning application designed to hel
 
 Inspired by tools like `vimtutor`, DockerTutor provides a keyboard-driven learning experience directly in your terminal.
 
+## Preview
+
+### Modules Navigation
+![DockerTutor Modules](assets/modules.png)
+
+### Lesson View
+![DockerTutor Lesson](assets/lesson.png)
+
 ## Learning Modules
 
 | Module | Topics |
